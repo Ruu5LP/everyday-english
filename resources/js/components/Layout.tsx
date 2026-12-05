@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 export type User = { name: string; email: string };
 export type Phrase = { key: string; english: string; meaning: string; note: string; category: string };
+const currentYear = new Date().getFullYear();
 
 export function Layout({ children }: { children: ReactNode }) {
     const { user } = usePage<{ user: User | null }>().props;
@@ -52,7 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
                             )}
                         </nav>
                     </div>
-                    <div className="footer-bottom">© {new Date().getFullYear()} Everyday English</div>
+                    <div className="footer-bottom">© {currentYear} Everyday English</div>
                 </div>
             </footer>
         </div>

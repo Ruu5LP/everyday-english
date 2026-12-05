@@ -26,9 +26,12 @@
 ```sh
 gofmt -l $(git ls-files '*.go')
 go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 go test -race ./...
 npm run check
 npm run types:check
+npm run types:check:extension
+npm run test:frontend
 node --test tests/extension/background.test.mjs
 npm run build
 npm audit --audit-level=moderate

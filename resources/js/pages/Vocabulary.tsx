@@ -33,7 +33,7 @@ export default function Vocabulary({ entries, customEntries }: { entries: Entry[
         async function translateMissing() {
             for (const entry of customEntries) {
                 if (cancelled) break;
-                if (entry.meaning || translations[entry.id] || attempted.current.has(entry.id)) continue;
+                if (entry.meaning || attempted.current.has(entry.id)) continue;
                 attempted.current.add(entry.id);
                 try {
                     const meaning = (await translator.session!.translate(entry.text)).trim();
@@ -64,7 +64,7 @@ export default function Vocabulary({ entries, customEntries }: { entries: Entry[
     }, [translator.session, customEntries, retry]);
 
     function retryTranslations() {
-        attempted.current.clear();
+        attempted.current = new Set(Object.keys(translations).map(Number));
         setFailed(false);
         setRetry((current) => current + 1);
     }

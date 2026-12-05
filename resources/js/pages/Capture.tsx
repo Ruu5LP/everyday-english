@@ -12,6 +12,7 @@ const emptyDraft: CaptureDraft = { text: '', meaning: '', source_url: '' };
 export default function Capture() {
     const { user } = usePage<{ user: User | null }>().props;
     const form = useForm<CaptureDraft>(emptyDraft);
+    const { setData } = form;
     const [loaded, setLoaded] = useState(false);
     const [translating, setTranslating] = useState(false);
     const [translationFailed, setTranslationFailed] = useState(false);
@@ -20,30 +21,42 @@ export default function Capture() {
     const translator = useTranslator(true);
 
     useEffect(() => {
-        const fragment = new URLSearchParams(window.location.hash.slice(1));
-        const selected = fragment.get('text');
-        if (selected !== null) {
-            const draft = { text: selected, meaning: '', source_url: fragment.get('source_url') ?? '' };
-            sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-            form.setData(draft);
-            history.replaceState(history.state, '', window.location.pathname + window.location.search);
-        } else {
-            try {
-                const saved = sessionStorage.getItem(DRAFT_KEY);
-                if (saved) {
-                    const draft = JSON.parse(saved) as Partial<CaptureDraft>;
-                    form.setData({
-                        text: draft.text ?? '',
-                        meaning: draft.meaning ?? '',
-                        source_url: draft.source_url ?? '',
-                    });
+        let cancelled = false;
+        Promise.resolve()
+            .then(() => {
+                if (cancelled) return;
+                const fragment = new URLSearchParams(window.location.hash.slice(1));
+                const selected = fragment.get('text');
+                if (selected !== null) {
+                    const draft = { text: selected, meaning: '', source_url: fragment.get('source_url') ?? '' };
+                    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+                    setData(draft);
+                    history.replaceState(history.state, '', window.location.pathname + window.location.search);
+                } else {
+                    try {
+                        const saved = sessionStorage.getItem(DRAFT_KEY);
+                        if (saved) {
+                            const draft = JSON.parse(saved) as Partial<CaptureDraft>;
+                            setData({
+                                text: draft.text ?? '',
+                                meaning: draft.meaning ?? '',
+                                source_url: draft.source_url ?? '',
+                            });
+                        }
+                    } catch {
+                        sessionStorage.removeItem(DRAFT_KEY);
+                    }
                 }
-            } catch {
-                sessionStorage.removeItem(DRAFT_KEY);
-            }
-        }
-        setLoaded(true);
-    }, []);
+                setLoaded(true);
+            })
+            .catch(() => {
+                console.error('保存する内容を読み込めませんでした。');
+                if (!cancelled) setLoaded(true);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [setData]);
 
     useEffect(() => {
         if (loaded) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form.data));
@@ -69,7 +82,8 @@ export default function Capture() {
                 .then((meaning) => {
                     if (cancelled || editedMeaning.current || !meaning.trim()) return;
                     autoMeaning.current = meaning.trim();
-                    form.setData((previous) =>
+                    setTranslating(false);
+                    setData((previous) =>
                         previous.text === text && !previous.meaning
                             ? { ...previous, meaning: meaning.trim() }
                             : previous,
@@ -86,7 +100,7 @@ export default function Capture() {
             cancelled = true;
             window.clearTimeout(timeout);
         };
-    }, [loaded, user, translator.session, form.data.text]);
+    }, [loaded, user, translator.session, form.data.text, form.data.meaning, setData]);
 
     function changeText(text: string) {
         setTranslating(false);

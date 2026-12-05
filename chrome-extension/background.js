@@ -29,9 +29,10 @@ chrome.contextMenus.onClicked.addListener((info) => {
     if (info.menuItemId !== MENU_ID || !info.selectionText?.trim()) return;
 
     const params = new URLSearchParams({ text: info.selectionText.trim() });
-    if (info.frameUrl || info.pageUrl) {
+    const sourceUrl = info.frameUrl || info.pageUrl;
+    if (sourceUrl) {
         try {
-            const source = new URL(info.frameUrl || info.pageUrl);
+            const source = new URL(sourceUrl);
             if (source.protocol === 'http:' || source.protocol === 'https:') {
                 source.username = '';
                 source.password = '';
@@ -46,5 +47,7 @@ chrome.contextMenus.onClicked.addListener((info) => {
             // Saving the selected text still works when the source URL is invalid.
         }
     }
-    chrome.tabs.create({ url: `http://127.0.0.1:8000/capture#${params}` });
+    chrome.tabs.create({ url: `http://127.0.0.1:8000/capture#${params}` }).catch(() => {
+        console.error('単語帳を開けませんでした。');
+    });
 });

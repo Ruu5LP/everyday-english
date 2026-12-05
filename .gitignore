@@ -27,6 +27,7 @@
 /storage/framework/air-queue
 /storage/framework/content-cache.json
 /storage/framework/.content-*.tmp
+/tests/feature/storage/
 Thumbs.db
 
 /storage/*.sqlite*
