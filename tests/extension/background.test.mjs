@@ -24,7 +24,12 @@ function loadExtension() {
                 },
             },
         },
-        tabs: { create: (tab) => tabs.push(tab) },
+        tabs: {
+            create: (tab) => {
+                tabs.push(tab);
+                return Promise.resolve(tab);
+            },
+        },
     };
     const script = readFileSync(new URL('../../chrome-extension/background.js', import.meta.url), 'utf8');
     vm.runInNewContext(script, { chrome, URL, URLSearchParams });

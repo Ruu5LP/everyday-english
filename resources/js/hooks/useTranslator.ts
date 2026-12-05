@@ -18,7 +18,11 @@ type TranslationStatus = 'checking' | 'setup' | 'downloading' | 'ready' | 'unava
 const languagePair = { sourceLanguage: 'en', targetLanguage: 'ja' };
 
 export function useTranslator(enabled: boolean) {
-    const [status, setStatus] = useState<TranslationStatus>('checking');
+    const [status, setStatus] = useState<TranslationStatus>(() =>
+        typeof window !== 'undefined' && !(window as Window & { Translator?: TranslationAPI }).Translator
+            ? 'unavailable'
+            : 'checking',
+    );
     const [session, setSession] = useState<TranslationSession | null>(null);
     const [progress, setProgress] = useState<number | null>(null);
     const mounted = useRef(false);
@@ -58,9 +62,7 @@ export function useTranslator(enabled: boolean) {
         if (!enabled) return;
         mounted.current = true;
         const api = (window as Window & { Translator?: TranslationAPI }).Translator;
-        if (!api) {
-            setStatus('unavailable');
-        } else {
+        if (api) {
             api.availability(languagePair)
                 .then((availability) => {
                     if (!mounted.current) return;
