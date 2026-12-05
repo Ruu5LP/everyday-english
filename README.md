@@ -17,7 +17,7 @@ Googleログイン、メール認証、パスワード再設定、外部公開�
 
 ## 起動方法
 
-Go 1.27以降、Node.js 24.11以降（または22.18以降）が必要です。プロジェクトフォルダで次を順番に実行します。
+Go 1.27.4以降、Node.js 24.11以降（または22.18以降）が必要です。プロジェクトフォルダで次を順番に実行します。
 
 ```sh
 npm ci
@@ -43,14 +43,20 @@ go run . serve
 
 選択した文字とページのURLをこのパソコンで動くアプリに渡します。パソコン版Chromeでは英語を日本語に端末内で自動翻訳します。初回は翻訳データの準備が必要です。翻訳結果は保存前や単語帳で修正できます。意味が空の保存済み単語も単語帳を開くと翻訳されます。保存操作にはアプリを起動しておく必要があります。Chrome内部のページなど、HTTP/HTTPS以外のページでは使えません。拡張機能を変更した場合は `chrome://extensions` で更新ボタンを押してください。
 
+元URLから認証情報、主な機密パラメータ、フラグメントを除去します。すべての秘密情報を自動検出できるわけではないため、保存前にURLを確認してください。フラグメントでページ内の場所を指定するリンクは、その位置が引き継がれません。
+
 ## 検証
 
 ```sh
 go test ./...
+go test -race ./...
 go vet ./...
 node --test tests/extension/background.test.mjs
+npm run check
 npm run types:check
 npm run build
+npm audit --audit-level=moderate
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 ```
 
-[試作品の仕様](docs/spec.md)も参照してください。
+[開発ルール](AGENTS.md)、[セキュリティ](SECURITY.md)、[仕様](docs/spec.md)も参照してください。

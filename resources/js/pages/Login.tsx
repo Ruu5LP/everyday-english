@@ -15,14 +15,32 @@ export default function Login() {
                 <h1>ログイン</h1>
                 <form onSubmit={submit} className="auth-form">
                     <label htmlFor="email">メールアドレス</label>
-                    <input id="email" type="email" autoComplete="email" required value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} />
+                    <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={form.data.email}
+                        onChange={(e) => form.setData('email', e.target.value)}
+                    />
                     {form.errors.email && <p className="error">{form.errors.email}</p>}
                     <label htmlFor="password">パスワード</label>
-                    <input id="password" type="password" autoComplete="current-password" required value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} />
+                    <input
+                        id="password"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        value={form.data.password}
+                        onChange={(e) => form.setData('password', e.target.value)}
+                    />
                     {form.errors.password && <p className="error">{form.errors.password}</p>}
-                    <button className="primary-button" disabled={form.processing}>ログイン</button>
+                    <button className="primary-button" disabled={form.processing}>
+                        ログイン
+                    </button>
                 </form>
-                <p className="auth-switch">アカウントをお持ちでない方は <Link href="/register">新規登録</Link></p>
+                <p className="auth-switch">
+                    アカウントをお持ちでない方は <Link href="/register">新規登録</Link>
+                </p>
             </main>
         </Layout>
     );

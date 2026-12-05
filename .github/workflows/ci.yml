@@ -1,0 +1,58 @@
+name: CI
+
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    quality:
+        name: quality
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+            - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+              with:
+                  go-version-file: go.mod
+            - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+              with:
+                  node-version: '24'
+                  cache: npm
+            - run: npm ci
+            - name: Check Go formatting
+              run: test -z "$(gofmt -l $(git ls-files '*.go'))"
+            - run: go vet ./...
+            - run: go test -race ./...
+            - run: npm run check
+            - run: npm run types:check
+            - run: node --test tests/extension/background.test.mjs
+            - run: npm run build
+
+    security:
+        name: security
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  fetch-depth: 0
+            - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+              with:
+                  go-version-file: go.mod
+            - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+              with:
+                  node-version: '24'
+            - name: Audit npm dependencies
+              run: npm audit --audit-level=moderate
+            - name: Check Go vulnerabilities
+              run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+            - name: Scan git history for secrets
+              uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GITLEAKS_VERSION: '8.30.1'
+                  GITLEAKS_ENABLE_COMMENTS: 'false'
+                  GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'

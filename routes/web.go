@@ -22,7 +22,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/capture", captures.Create)
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
-		route.Post("/login", sessions.Store)
+		route.Post("/login", sessions.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("login"))
 		route.Get("/register", registrations.Create)
 		route.Post("/register", registrations.Store).Middleware(middleware.ThrottlePerMinute(5))
 	})

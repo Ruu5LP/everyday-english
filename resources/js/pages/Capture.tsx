@@ -32,7 +32,11 @@ export default function Capture() {
                 const saved = sessionStorage.getItem(DRAFT_KEY);
                 if (saved) {
                     const draft = JSON.parse(saved) as Partial<CaptureDraft>;
-                    form.setData({ text: draft.text ?? '', meaning: draft.meaning ?? '', source_url: draft.source_url ?? '' });
+                    form.setData({
+                        text: draft.text ?? '',
+                        meaning: draft.meaning ?? '',
+                        source_url: draft.source_url ?? '',
+                    });
                 }
             } catch {
                 sessionStorage.removeItem(DRAFT_KEY);
@@ -46,31 +50,62 @@ export default function Capture() {
     }, [loaded, form.data]);
 
     useEffect(() => {
-        if (!loaded || !user || !translator.session || !form.data.text.trim() || form.data.meaning || editedMeaning.current) return;
+        if (
+            !loaded ||
+            !user ||
+            !translator.session ||
+            !form.data.text.trim() ||
+            form.data.meaning ||
+            editedMeaning.current
+        )
+            return;
         let cancelled = false;
         const text = form.data.text;
         setTranslationFailed(false);
         setTranslating(true);
         const timeout = window.setTimeout(() => {
-            translator.session!.translate(text).then((meaning) => {
-                if (cancelled || editedMeaning.current || !meaning.trim()) return;
-                autoMeaning.current = meaning.trim();
-                form.setData((previous) => previous.text === text && !previous.meaning ? { ...previous, meaning: meaning.trim() } : previous);
-            }).catch(() => { if (!cancelled) setTranslationFailed(true); }).finally(() => { if (!cancelled) setTranslating(false); });
+            translator
+                .session!.translate(text)
+                .then((meaning) => {
+                    if (cancelled || editedMeaning.current || !meaning.trim()) return;
+                    autoMeaning.current = meaning.trim();
+                    form.setData((previous) =>
+                        previous.text === text && !previous.meaning
+                            ? { ...previous, meaning: meaning.trim() }
+                            : previous,
+                    );
+                })
+                .catch(() => {
+                    if (!cancelled) setTranslationFailed(true);
+                })
+                .finally(() => {
+                    if (!cancelled) setTranslating(false);
+                });
         }, 400);
-        return () => { cancelled = true; window.clearTimeout(timeout); };
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timeout);
+        };
     }, [loaded, user, translator.session, form.data.text]);
 
     function changeText(text: string) {
         setTranslating(false);
         setTranslationFailed(false);
-        form.setData((previous) => ({ ...previous, text, meaning: previous.meaning === autoMeaning.current ? '' : previous.meaning }));
+        form.setData((previous) => ({
+            ...previous,
+            text,
+            meaning: previous.meaning === autoMeaning.current ? '' : previous.meaning,
+        }));
         autoMeaning.current = '';
     }
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post('/capture', { onSuccess: (page) => { if (page.component === 'Vocabulary') sessionStorage.removeItem(DRAFT_KEY); } });
+        form.post('/capture', {
+            onSuccess: (page) => {
+                if (page.component === 'Vocabulary') sessionStorage.removeItem(DRAFT_KEY);
+            },
+        });
     }
 
     return (
@@ -82,23 +117,56 @@ export default function Capture() {
                     <div className="capture-login">
                         <p>保存するにはログインが必要です。</p>
                         {form.data.text && <p className="capture-preview">{form.data.text}</p>}
-                        <a className="primary-button" href="/capture/form">ログインして保存</a>
+                        <a className="primary-button" href="/capture/form">
+                            ログインして保存
+                        </a>
                     </div>
                 ) : (
                     <form onSubmit={submit} className="auth-form">
                         <label htmlFor="text">単語・フレーズ</label>
-                        <textarea id="text" required maxLength={500} rows={3} value={form.data.text} onChange={(event) => changeText(event.target.value)} />
+                        <textarea
+                            id="text"
+                            required
+                            maxLength={500}
+                            rows={3}
+                            value={form.data.text}
+                            onChange={(event) => changeText(event.target.value)}
+                        />
                         {form.errors.text && <p className="error">{form.errors.text}</p>}
                         <label htmlFor="meaning">意味・メモ（任意）</label>
                         <TranslationStatus translator={translator} />
-                        {translating && <p className="translation-progress" role="status">翻訳中…</p>}
-                        {translationFailed && <p className="translation-progress">翻訳できませんでした。意味は手入力できます。</p>}
-                        <textarea id="meaning" maxLength={1000} rows={3} value={form.data.meaning} onChange={(event) => { editedMeaning.current = true; setTranslating(false); form.setData('meaning', event.target.value); }} />
+                        {translating && (
+                            <p className="translation-progress" role="status">
+                                翻訳中…
+                            </p>
+                        )}
+                        {translationFailed && (
+                            <p className="translation-progress">翻訳できませんでした。意味は手入力できます。</p>
+                        )}
+                        <textarea
+                            id="meaning"
+                            maxLength={1000}
+                            rows={3}
+                            value={form.data.meaning}
+                            onChange={(event) => {
+                                editedMeaning.current = true;
+                                setTranslating(false);
+                                form.setData('meaning', event.target.value);
+                            }}
+                        />
                         {form.errors.meaning && <p className="error">{form.errors.meaning}</p>}
                         <label htmlFor="source_url">元のページ（任意）</label>
-                        <input id="source_url" type="url" maxLength={2048} value={form.data.source_url} onChange={(event) => form.setData('source_url', event.target.value)} />
+                        <input
+                            id="source_url"
+                            type="url"
+                            maxLength={2048}
+                            value={form.data.source_url}
+                            onChange={(event) => form.setData('source_url', event.target.value)}
+                        />
                         {form.errors.source_url && <p className="error">{form.errors.source_url}</p>}
-                        <button className="primary-button" disabled={form.processing}>保存</button>
+                        <button className="primary-button" disabled={form.processing}>
+                            保存
+                        </button>
                     </form>
                 )}
             </main>

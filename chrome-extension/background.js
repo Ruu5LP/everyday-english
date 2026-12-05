@@ -1,4 +1,20 @@
 const MENU_ID = 'save-to-vocabulary';
+const SENSITIVE_PARAMETERS = new Set([
+    'access_token',
+    'id_token',
+    'refresh_token',
+    'token',
+    'authorization',
+    'auth',
+    'api_key',
+    'apikey',
+    'password',
+    'passwd',
+    'secret',
+    'session',
+    'session_id',
+    'code',
+]);
 
 chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.create({
@@ -14,10 +30,21 @@ chrome.contextMenus.onClicked.addListener((info) => {
 
     const params = new URLSearchParams({ text: info.selectionText.trim() });
     if (info.frameUrl || info.pageUrl) {
-        const source = new URL(info.frameUrl || info.pageUrl);
-        source.username = '';
-        source.password = '';
-        params.set('source_url', source.href);
+        try {
+            const source = new URL(info.frameUrl || info.pageUrl);
+            if (source.protocol === 'http:' || source.protocol === 'https:') {
+                source.username = '';
+                source.password = '';
+                source.hash = '';
+                // Snapshot the keys before deleting so adjacent parameters are not skipped.
+                for (const key of Array.from(source.searchParams.keys())) {
+                    if (SENSITIVE_PARAMETERS.has(key.toLowerCase())) source.searchParams.delete(key);
+                }
+                params.set('source_url', source.href);
+            }
+        } catch {
+            // Saving the selected text still works when the source URL is invalid.
+        }
     }
     chrome.tabs.create({ url: `http://127.0.0.1:8000/capture#${params}` });
 });

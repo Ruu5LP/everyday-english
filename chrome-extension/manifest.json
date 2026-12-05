@@ -1,8 +1,8 @@
 {
-  "manifest_version": 3,
-  "name": "Everyday English 単語帳",
-  "description": "選択した単語やフレーズをローカルの単語帳に保存します。",
-  "version": "0.1.0",
-  "permissions": ["contextMenus"],
-  "background": { "service_worker": "background.js" }
+    "manifest_version": 3,
+    "name": "Everyday English 単語帳",
+    "description": "選択した単語やフレーズをローカルの単語帳に保存します。",
+    "version": "0.1.0",
+    "permissions": ["contextMenus"],
+    "background": { "service_worker": "background.js" }
 }
