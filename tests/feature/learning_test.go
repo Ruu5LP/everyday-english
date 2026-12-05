@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sync"
 	"testing"
 
 	"app/database/factories"
@@ -19,6 +20,32 @@ func TestGuestCanBrowseButCannotUseVocabulary(t *testing.T) {
 	client.Get("/vocabulary").AssertRedirect("/login")
 	client.Post("/vocabulary", url.Values{"key": {"bill"}}).AssertRedirect("/login")
 	client.AssertDatabaseEmpty("saved_phrases")
+}
+
+func TestConcurrentSavesOfSamePhraseAreIdempotent(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	authenticated := client.ActingAs(&user).WithContext(db.Concurrent).WithoutRedirects()
+	const requests = 8
+	start := make(chan struct{})
+	statuses := make(chan int, requests)
+	var pending sync.WaitGroup
+	for range requests {
+		pending.Go(func() {
+			<-start
+			response := authenticated.Post("/vocabulary", url.Values{"key": {"bill"}})
+			statuses <- response.Status
+		})
+	}
+	close(start)
+	pending.Wait()
+	close(statuses)
+	for status := range statuses {
+		if status != http.StatusFound {
+			t.Errorf("concurrent save returned HTTP %d, want 302", status)
+		}
+	}
+	client.AssertDatabaseCount("saved_phrases", 1)
 }
 
 func TestRegistrationLoginAndVocabulary(t *testing.T) {
