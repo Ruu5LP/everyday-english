@@ -1,25 +1,25 @@
 package routes
 
 import (
-	"app/handlers/captures"
+	"net/http"
+
 	"app/handlers/news"
 	"app/handlers/registrations"
-	"app/handlers/savedphrases"
 	"app/handlers/sessions"
-	"app/handlers/translatedmeanings"
+	"app/handlers/vocabulary"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
-	"net/http"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", news.Index).Name("home")
 	route.Get("/terms", func(r *web.Request) *web.Response { return inertia.Render("Terms", nil) })
-	route.Get("/capture", captures.Create)
+	route.Get("/capture", vocabulary.CaptureForm)
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("login"))
@@ -28,14 +28,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy)
-		route.Get("/capture/form", captures.Create)
-		route.Post("/capture", captures.Store)
-		route.Post("/captures/{custom_phrase}/translation", translatedmeanings.Store)
-		route.Patch("/captures/{custom_phrase}", captures.Update)
-		route.Delete("/captures/{custom_phrase}", captures.Destroy)
-		route.Get("/vocabulary", savedphrases.Index)
-		route.Post("/vocabulary", savedphrases.Store)
-		route.Delete("/vocabulary/{saved_phrase}", savedphrases.Destroy)
+		route.Get("/capture/form", vocabulary.CaptureForm)
+		route.Post("/capture", vocabulary.StoreCustom)
+		route.Post("/captures/{custom_phrase}/translation", vocabulary.StoreTranslation)
+		route.Patch("/captures/{custom_phrase}", vocabulary.UpdateCustom)
+		route.Delete("/captures/{custom_phrase}", vocabulary.DeleteCustom)
+		route.Get("/vocabulary", vocabulary.Index)
+		route.Post("/vocabulary", vocabulary.StorePreset)
+		route.Delete("/vocabulary/{saved_phrase}", vocabulary.DeletePreset)
 	})
 	route.Fallback(func(*web.Request) *web.Response { return web.Abort(http.StatusNotFound) })
 }

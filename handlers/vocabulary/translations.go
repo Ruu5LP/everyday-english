@@ -1,7 +1,8 @@
-package translatedmeanings
+package vocabulary
 
 import (
 	"app/models"
+
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -9,16 +10,16 @@ import (
 	"go.laravel.com/web"
 )
 
-type Translation struct {
+type TranslatedMeaning struct {
 	Meaning string `json:"meaning"`
 }
 
-func (f *Translation) Rules() validation.Rules {
+func (f *TranslatedMeaning) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Meaning, rule.Required, rule.Max(1000)))
 }
 
-func Store(r *web.Request) *web.Response {
-	input, err := r.Validate[Translation]()
+func StoreTranslation(r *web.Request) *web.Response {
+	input, err := r.Validate[TranslatedMeaning]()
 	if err != nil {
 		return web.Fail(err)
 	}
