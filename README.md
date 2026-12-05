@@ -47,6 +47,12 @@ go run . serve
 
 元URLから認証情報、主な機密パラメータ、フラグメントを除去します。すべての秘密情報を自動検出できるわけではないため、保存前にURLを確認してください。フラグメントでページ内の場所を指定するリンクは、その位置が引き継がれません。
 
+## コードの構成
+
+単語帳のサーバー処理は `handlers/vocabulary/` にまとめています。`custom.go` は利用者自身が保存した表現、`presets.go` はサイト内の定型フレーズ、`translations.go` は自動翻訳された意味の保存、`index.go` は両方の一覧表示を担当します。データはそれぞれ既存の `custom_phrases`、`saved_phrases` テーブルに保存します。
+
+記事・動画・音声の自動更新は `learning/updates/` にあります。`catalog.go` が更新と表示用の一覧をまとめ、`fetch.go` と `cache.go` が取得とキャッシュ、`articles.go`・`videos.go`・`podcast.go` が配信元ごとの解析を担当します。
+
 ## 検証
 
 ```sh

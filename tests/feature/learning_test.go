@@ -12,6 +12,7 @@ import (
 	"app/tests"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 )
 
 func TestGuestCanBrowseButCannotUseVocabulary(t *testing.T) {
@@ -20,6 +21,25 @@ func TestGuestCanBrowseButCannotUseVocabulary(t *testing.T) {
 	client.Get("/vocabulary").AssertRedirect("/login")
 	client.Post("/vocabulary", url.Values{"key": {"bill"}}).AssertRedirect("/login")
 	client.AssertDatabaseEmpty("saved_phrases")
+}
+
+func TestVocabularyShowsOnlyOwnersCustomAndPresetPhrases(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	other := client.Create(factories.User)
+	client.ActingAs(&owner).Post("/vocabulary", url.Values{"key": {"bill"}}).AssertRedirect("/")
+	client.ActingAs(&owner).Post("/capture", url.Values{"text": {"hello"}}).AssertRedirect("/vocabulary")
+	client.ActingAs(&other).Post("/vocabulary", url.Values{"key": {"weekend"}}).AssertRedirect("/")
+	client.ActingAs(&other).Post("/capture", url.Values{"text": {"goodbye"}}).AssertRedirect("/vocabulary")
+
+	client.ActingAs(&owner).Get("/vocabulary").AssertOK().AssertInertia("Vocabulary").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Count("entries", 1).First("entries", func(entry *webtest.JSON) {
+				entry.Equals("phrase.key", "bill").Etc()
+			}).Count("customEntries", 1).First("customEntries", func(entry *webtest.JSON) {
+				entry.Equals("text", "hello").Etc()
+			})
+		})
 }
 
 func TestConcurrentSavesOfSamePhraseAreIdempotent(t *testing.T) {

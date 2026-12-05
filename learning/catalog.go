@@ -1,6 +1,7 @@
 package learning
 
-type Phrase struct {
+// PresetPhrase is a phrase included in the app's learning catalogue.
+type PresetPhrase struct {
 	Key      string `json:"key"`
 	English  string `json:"english"`
 	Meaning  string `json:"meaning"`
@@ -16,7 +17,7 @@ type Article struct {
 	ImageURL string `json:"image_url"`
 }
 
-var Phrases = []Phrase{
+var PresetPhrases = []PresetPhrase{
 	{"bill", "Could I have the bill?", "お会計をお願いします。", "レストランで店員さんに声をかけるときに。", "旅行英語"},
 	{"recommend", "What do you recommend?", "おすすめは何ですか？", "お店や旅先でおすすめを聞くときに。", "旅行英語"},
 	{"weekend", "How was your weekend?", "週末はどうでしたか？", "会話を始めるときのひと言。", "日常会話"},
@@ -36,11 +37,11 @@ var Articles = []Article{
 	{"マンガ英語多読アプリ「Langaku」教育機関向け導入へ", "ReseEd", "https://reseed.resemom.jp/article/2026/04/16/13045.html", "勉強法・教材", "https://reseed.resemom.jp/imgs/p/dC20Qxpn6hY_91gwvWfrbELUV9k52tvc3d7f/42181.jpg"},
 }
 
-func FindPhrase(key string) (Phrase, bool) {
-	for _, phrase := range Phrases {
+func FindPresetPhrase(key string) (PresetPhrase, bool) {
+	for _, phrase := range PresetPhrases {
 		if phrase.Key == key {
 			return phrase, true
 		}
 	}
-	return Phrase{}, false
+	return PresetPhrase{}, false
 }

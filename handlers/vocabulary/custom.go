@@ -1,4 +1,4 @@
-package captures
+package vocabulary
 
 import (
 	"context"
@@ -14,13 +14,13 @@ import (
 	"go.laravel.com/web"
 )
 
-type NewCapture struct {
+type NewCustomPhrase struct {
 	Text      string  `json:"text"`
 	Meaning   *string `json:"meaning"`
 	SourceURL *string `json:"source_url"`
 }
 
-func (f *NewCapture) Rules() validation.Rules {
+func (f *NewCustomPhrase) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Text, rule.Required, rule.Max(500)),
 		rule.Field(&f.Meaning, rule.Max(1000)),
@@ -36,12 +36,12 @@ func withoutURLCredentials(_ context.Context, field validation.Field) error {
 	return nil
 }
 
-func Create(r *web.Request) *web.Response {
+func CaptureForm(r *web.Request) *web.Response {
 	return inertia.Render("Capture", nil)
 }
 
-func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[NewCapture]()
+func StoreCustom(r *web.Request) *web.Response {
+	form, err := r.Validate[NewCustomPhrase]()
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -57,16 +57,16 @@ func Store(r *web.Request) *web.Response {
 	return web.Redirect("/vocabulary")
 }
 
-type EditMeaning struct {
+type EditCustomMeaning struct {
 	Meaning string `json:"meaning"`
 }
 
-func (f *EditMeaning) Rules() validation.Rules {
+func (f *EditCustomMeaning) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Meaning, rule.Required, rule.Max(1000)))
 }
 
-func Update(r *web.Request) *web.Response {
-	input, err := r.Validate[EditMeaning]()
+func UpdateCustom(r *web.Request) *web.Response {
+	input, err := r.Validate[EditCustomMeaning]()
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,7 +80,7 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect("/vocabulary")
 }
 
-func Destroy(r *web.Request) *web.Response {
+func DeleteCustom(r *web.Request) *web.Response {
 	phrase, err := model.Query[models.CustomPhrase]().WhereEq("user_id", models.CurrentUser(r).ID).FromRoute(r, "custom_phrase")
 	if err != nil {
 		return web.Fail(err)
