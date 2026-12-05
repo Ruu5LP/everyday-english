@@ -11,7 +11,7 @@
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
         "types:check:extension": "tsc --project chrome-extension/tsconfig.json",
-        "test:frontend": "vp test run tests/frontend",
+        "test:frontend": "vp test run --config tests/frontend/vite.config.ts tests/frontend",
         "check": "vp check",
         "check:fix": "vp check --fix"
     },
