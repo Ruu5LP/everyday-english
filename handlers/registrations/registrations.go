@@ -2,7 +2,9 @@ package registrations
 
 import (
 	"app/models"
+
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -37,6 +39,9 @@ func Store(r *web.Request) *web.Response {
 	}
 	user := models.User{Name: form.Name, Email: form.Email, Password: password}
 	if err := model.Create(r, &user); err != nil {
+		if db.IsUniqueViolation(err) {
+			return web.Invalid("email", "このメールアドレスは既に登録されています。")
+		}
 		return web.Fail(err)
 	}
 	if err := auth.Login(r, &user, false); err != nil {

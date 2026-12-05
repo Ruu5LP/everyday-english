@@ -38,6 +38,7 @@ func TestCaptureRejectsMissingTextAndUnsafeSource(t *testing.T) {
 	user := client.Create(factories.User)
 	client.ActingAs(&user).From("/capture/form").Post("/capture", url.Values{"text": {""}}).AssertRedirectBackWithErrors("text")
 	client.ActingAs(&user).From("/capture/form").Post("/capture", url.Values{"text": {"hello"}, "source_url": {"javascript:alert(1)"}}).AssertRedirectBackWithErrors("source_url")
+	client.ActingAs(&user).From("/capture/form").Post("/capture", url.Values{"text": {"hello"}, "source_url": {"https://user:password@example.com/article"}}).AssertRedirectBackWithErrors("source_url")
 	client.AssertDatabaseEmpty("custom_phrases")
 }
 

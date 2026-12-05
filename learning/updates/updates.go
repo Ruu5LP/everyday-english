@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -53,11 +54,11 @@ const maxResponseBytes = 4 << 20
 
 // Start immediately refreshes in the background, then refreshes every six hours while the app runs.
 func Start(path string) *Catalog {
-	c := &Catalog{path: path, client: &http.Client{Timeout: 12 * time.Second}}
-	if data, err := os.ReadFile(path); err == nil {
-		if err := json.Unmarshal(data, &c.data); err != nil {
-			log.Printf("content cache: %v", err)
-		}
+	c := &Catalog{path: path, client: contentClient()}
+	if cached, err := loadSnapshot(path); err != nil {
+		log.Printf("content cache: %v", err)
+	} else {
+		c.data = cached
 	}
 	go func() {
 		c.refresh(context.Background())
@@ -68,6 +69,38 @@ func Start(path string) *Catalog {
 		}
 	}()
 	return c
+}
+
+func loadSnapshot(path string) (snapshot, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return snapshot{}, nil
+	}
+	if err != nil {
+		return snapshot{}, err
+	}
+	var cached snapshot
+	if err := json.Unmarshal(data, &cached); err != nil {
+		return snapshot{}, err
+	}
+	return cached, nil
+}
+
+// Follow redirects only within the original feed's origin, never to a different service.
+func contentClient() *http.Client {
+	return &http.Client{
+		Timeout: 12 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return fmt.Errorf("too many redirects")
+			}
+			origin := via[0].URL
+			if req.URL.Scheme != origin.Scheme || req.URL.Host != origin.Host || req.URL.User != nil {
+				return fmt.Errorf("redirect to a different origin is not allowed")
+			}
+			return nil
+		},
+	}
 }
 
 // Content returns fresh results before the manually curated fallback entries.
@@ -166,7 +199,7 @@ func fetch[T any](client *http.Client, ctx context.Context, address string, pars
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: read response: %w", address, err)
 	}
 	if len(body) > maxResponseBytes {
 		return nil, fmt.Errorf("%s: response too large", address)
@@ -238,7 +271,7 @@ func parseArticles(r io.Reader) ([]learning.Article, error) {
 			return
 		}
 		imageURL, err := url.Parse(image)
-		if err != nil || imageURL.Scheme != "https" || imageURL.Hostname() != "image-ej.alc.co.jp" {
+		if err != nil || imageURL.Scheme != "https" || imageURL.Hostname() != "image-ej.alc.co.jp" || imageURL.User != nil || imageURL.Port() != "" {
 			image = ""
 		}
 		items = append(items, learning.Article{Title: title, Source: "ENGLISH JOURNAL", URL: "https://ej.alc.co.jp" + href, Category: category(title), ImageURL: image})

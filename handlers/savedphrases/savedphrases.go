@@ -1,14 +1,17 @@
 package savedphrases
 
 import (
+	"net/http"
+
 	"app/learning"
 	"app/models"
+
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
-	"net/http"
 )
 
 type SavePhrase struct {
@@ -50,15 +53,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	user := models.CurrentUser(r)
-	count, err := model.Query[models.SavedPhrase]().WhereEq("user_id", user.ID).WhereEq("phrase_key", form.Key).Count(r)
+	_, _, err = model.FirstOrCreate[models.SavedPhrase](r, db.Values{"user_id": user.ID, "phrase_key": form.Key}, nil)
 	if err != nil {
 		return web.Fail(err)
-	}
-	if count == 0 {
-		item := models.SavedPhrase{UserID: user.ID, PhraseKey: form.Key}
-		if err := model.Create(r, &item); err != nil {
-			return web.Fail(err)
-		}
 	}
 	return web.Redirect("/")
 }

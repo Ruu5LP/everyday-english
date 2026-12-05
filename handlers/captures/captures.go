@@ -1,7 +1,11 @@
 package captures
 
 import (
+	"context"
+	"net/url"
+
 	"app/models"
+
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -20,8 +24,16 @@ func (f *NewCapture) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Text, rule.Required, rule.Max(500)),
 		rule.Field(&f.Meaning, rule.Max(1000)),
-		rule.Field(&f.SourceURL, rule.URL, rule.Max(2048)),
+		rule.Field(&f.SourceURL, rule.URL, rule.Max(2048), rule.Func(withoutURLCredentials)),
 	)
+}
+
+func withoutURLCredentials(_ context.Context, field validation.Field) error {
+	parsed, err := url.Parse(field.String())
+	if err == nil && parsed.User != nil {
+		return field.Fail("URLにユーザー名やパスワードを含めることはできません。")
+	}
+	return nil
 }
 
 func Create(r *web.Request) *web.Response {
